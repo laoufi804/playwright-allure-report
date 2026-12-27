@@ -1,96 +1,235 @@
-# SauceDemo — QA Automation avec Playwright & TypeScript
+# Playwright & Allure Report – QA Automation Project
 
-Projet de portfolio QA Automation couvrant 20 scénarios E2E sur [SauceDemo](https://www.saucedemo.com/).
+## Présentation du projet
 
-## Prérequis
-- Node.js 20 ou 22
-- npm
-- Git
-- Java (uniquement pour les commandes Allure si le runtime Allure choisi l'exige)
+Ce projet est une démonstration pratique de l'automatisation des tests avec **Playwright et TypeScript**, et de la génération de rapports avec **Allure**.
+
+L'objectif est de découvrir le fonctionnement d'Allure, de comprendre les différents statuts d'exécution des tests et de comparer ses rapports avec le rapport HTML natif de Playwright.
+
+Le projet s'appuie sur une suite de **20 tests automatisés** couvrant les principales fonctionnalités de l'application SauceDemo.
+
+## Objectifs pédagogiques
+
+- Découvrir Playwright et son fonctionnement.
+- Exécuter des tests automatisés avec TypeScript.
+- Comprendre les statuts Passed, Failed, Flaky et Skipped.
+- Découvrir le reporting avec Allure.
+- Générer et consulter un rapport Allure.
+- Comparer Allure avec le rapport HTML natif de Playwright.
+- Comprendre l'intérêt des retries dans la détection des tests instables.
+
+## Technologies utilisées
+
+- **Playwright** : automatisation des tests end-to-end.
+- **TypeScript** : langage utilisé pour écrire les tests.
+- **Allure** : génération de rapports de tests détaillés.
+- **Node.js / npm** : environnement d'exécution et gestion des dépendances.
+- **Java** : nécessaire à l'exécution de la commande Allure CLI.
 
 ## Installation
+
+Cloner le dépôt :
+
 ```bash
-git clone <url-du-depot>
-cd playwright-qa-project
-cp .env.example .env
+git clone https://github.com/laoufi804/playwright-allure-report.git
+cd playwright-allure-report
+```
+
+Installer les dépendances :
+
+```bash
 npm install
+```
+
+Installer les navigateurs Playwright :
+
+```bash
 npx playwright install
 ```
-`npm install` génère `package-lock.json`. Conservez ce fichier dans Git puis utilisez `npm ci` en CI.
 
-## Exécution
+> Allure CLI nécessite également une installation de Java et une variable d'environnement JAVA_HOME correctement configurée.
+
+## Exécuter les tests
+
+Lancer toute la suite :
+
 ```bash
-npm test
-npm run test:headed
-npm run test:ui
-npm run test:chromium
-npm run test:firefox
-npm run test:webkit
-npm run test:smoke
-npm run typecheck
+npx playwright test
 ```
 
-## Architecture
-- `src/pages` : Page Object Model, sélecteurs et actions métier par page.
-- `src/managers/PageManager.ts` : instancie une seule fois les objets de page pour un test.
-- `src/fixtures` : expose PageManager et les données de l'utilisateur standard.
-- `src/data` : données JSON séparées par domaine fonctionnel.
-- `src/utils` : environnement, journalisation, assertions et diagnostic.
-- `tests` : 20 scénarios indépendants répartis par domaine.
-- `reporting` : reporter JSON exploitable et tableau de bord HTML/CSS/JS.
-- `.github/workflows` : exécution automatisée sur push et pull request.
+Exécuter uniquement sur Chromium :
 
-Les objets de page reçoivent le `Page` Playwright dans leur constructeur. Le `PageManager` centralise leur création. Les fixtures Playwright assurent l'isolation du contexte et fournissent le manager au test. Les tests décrivent les intentions métier sans embarquer les sélecteurs.
-
-## Données et secrets
-Les comptes de démonstration SauceDemo sont publics et non sensibles. Les valeurs par défaut sont dans les JSON et peuvent être surchargées par `.env` (`BASE_URL`, `STANDARD_USER`, `PASSWORD`). Ne commitez jamais `.env`.
-
-## Reporting
-À chaque exécution, Playwright produit :
-- `playwright-report/` : rapport HTML standard.
-- `reports/playwright-report.json` : rapport JSON natif Playwright.
-- `allure-results/` : résultats Allure.
-- `reports/dashboard-data.json` : données issues des résultats réels du reporter personnalisé.
-
-Générer le tableau de bord :
 ```bash
-npm run report:dashboard
+npx playwright test --project=chromium
 ```
-Puis ouvrir `reports/dashboard/index.html` dans un navigateur ou servir le dossier avec un serveur statique local. Le tableau de bord utilise les résultats du reporter, sans statistiques préremplies.
 
-Allure :
+Exécuter les tests avec les navigateurs visibles :
+
+```bash
+npx playwright test --headed
+```
+
+## Comprendre les statuts des tests
+
+Pour découvrir les fonctionnalités d'Allure, certains tests peuvent être temporairement modifiés afin de provoquer différents résultats.
+
+Ces modifications sont uniquement destinées à la démonstration. Elles ne représentent pas le comportement normal attendu des tests.
+
+### 1. Passed – Test réussi
+
+Un test est Passed lorsque toutes ses vérifications sont satisfaites.
+
+Exemple :
+
+```typescript
+await expect(pages.inventory.items).toHaveCount(6);
+```
+
+Le test passe si les six produits attendus sont présents dans le catalogue.
+
+### 2. Failed – Test en échec
+
+Pour simuler un échec, il est possible de modifier temporairement une valeur attendue.
+
+Exemple :
+
+```typescript
+await expect(
+  product.locator('.inventory_item_price')
+).toHaveText('99.99');
+```
+
+La valeur attendue est volontairement incorrecte.
+
+Le test échoue car le prix affiché par l'application ne correspond pas à la valeur attendue.
+
+Cette modification permet d'observer les informations d'un test en échec dans les rapports : message d'erreur, assertion, étape concernée et détails de l'exécution.
+
+### 3. Flaky – Test instable
+
+Un test Flaky est un test qui échoue lors d'une première tentative, puis réussit lors d'une nouvelle tentative.
+
+Playwright permet de gérer ces nouvelles tentatives avec l'option `retries`.
+
+Dans `playwright.config.ts` :
+
+```typescript
+retries: 2,
+```
+
+Exemple de simulation dans un test existant :
+
+```typescript
+test('09 - Trier les produits par prix décroissant',
+  async ({ pages }, testInfo) => {
+
+    await pages.inventory.sortBy('hilo');
+
+    const prices = await pages.inventory.productPrices();
+
+    expect(prices).toEqual(
+      [...prices].sort((a, b) => b - a)
+    );
+
+    // Échec volontaire à la première tentative uniquement.
+    if (testInfo.retry === 0) {
+      throw new Error('Échec temporaire simulé');
+    }
+});
+```
+
+Explication :
+
+- Première tentative (`retry === 0`) : le test échoue volontairement.
+- Première nouvelle tentative (`retry === 1`) : le test réussit.
+- Résultat final : Playwright identifie le test comme Flaky.
+
+Cette simulation suppose que les vérifications réelles du test réussissent et que les retries sont activés.
+
+### 4. Skipped – Test ignoré
+
+Un test Skipped est un test que Playwright ne va pas exécuter.
+
+Pour simuler ce statut :
+
+```typescript
+test.skip(
+  '08 - Trier les produits par prix croissant',
+  async ({ pages }) => {
+
+    await pages.inventory.sortBy('lohi');
+
+    const prices = await pages.inventory.productPrices();
+
+    expect(prices).toEqual(
+      [...prices].sort((a, b) => a - b)
+    );
+});
+```
+
+Playwright reconnaît le test comme ignoré et ne réalise pas les actions de son scénario.
+
+## Générer les rapports
+
+### Rapport HTML natif de Playwright
+
+Après l'exécution des tests :
+
+```bash
+npx playwright show-report
+```
+
+Ce rapport permet de consulter :
+- les tests réussis et échoués ;
+- les tests ignorés ;
+- les retries ;
+- les erreurs et traces disponibles ;
+- les captures d'écran et autres pièces jointes configurées.
+
+### Rapport Allure
+
+Après l'exécution des tests, les résultats bruts sont enregistrés dans le dossier `allure-results`.
+
+Générer le rapport HTML Allure :
+
 ```bash
 npx allure generate allure-results --clean -o allure-report
+```
+
+Ouvrir le rapport :
+
+```bash
 npx allure open allure-report
 ```
 
-Les captures, vidéos et traces en cas d'échec sont conservées dans `test-results/`. Les liens directs vers ces pièces jointes sont consultables dans le rapport HTML Playwright et Allure. Le dashboard synthétise statut, navigateur, durée et erreur.
+**Important :** la génération Allure doit être lancée même si certains tests échouent. Il faut donc exécuter la commande de génération séparément après les tests, sans la conditionner à leur réussite.
 
-## CI GitHub Actions
-Le workflow `.github/workflows/playwright.yml` s'exécute sur push vers `main` et sur pull request. Il installe Node, les navigateurs, exécute la suite, puis publie les rapports en artifacts pendant 14 jours, y compris lorsque les tests échouent.
+Pour une démonstration propre, supprimer les anciens résultats avant une nouvelle exécution :
 
-## Périmètre et limites connues
-Les 20 tests couvrent les cas demandés. Le scénario de validation obligatoire vérifie le premier champ manquant ; SauceDemo affiche les erreurs séquentiellement. Le total de commande est contrôlé comme montant affiché, tandis que le sous-total est comparé à la valeur attendue.
+```powershell
+Remove-Item .\allure-results\* -Recurse -Force
+```
 
-Les projets Chromium, Firefox et WebKit sont configurés. La compatibilité réelle doit être confirmée par exécution dans l'environnement cible ; les résultats ne sont pas déclarés passants sans exécution.
+Vérifier que le dossier existe avant d'utiliser cette commande.
 
-## Guide de lecture des fichiers et jeux de données
+## Comparaison : Playwright HTML vs Allure
 
-> Les fichiers `.json`, `package.json`, `package-lock.json` et `tsconfig.json` restent au format JSON strict : ce format n'accepte pas les commentaires `//` ou `/* */`. Leur rôle et leur moment d'utilisation sont donc documentés ici plutôt que d'ajouter des commentaires qui rendraient les fichiers invalides.
+| Fonctionnalité | Playwright HTML | Allure |
+|---|---|---|
+| Résultats Passed / Failed / Skipped | Oui | Oui |
+| Détails des erreurs | Oui | Oui |
+| Gestion des retries | Oui | Oui |
+| Présentation des tests | Rapport natif | Rapport détaillé |
+| Historique des exécutions | Limité selon la configuration | Fonctionnalités dédiées |
+| Pièces jointes | Oui | Oui |
+| Organisation et analyse des résultats | Simple et intégrée | Plus riche et personnalisable |
 
-### Fichiers de données (`src/data`)
-- `users.json` : comptes de démonstration utilisés par les tests de connexion et la fixture `standardUser`. Les tests lisent ces valeurs au moment où le fichier de test est chargé.
-- `products.json` : noms et prix de référence des produits ; importé par les tests du catalogue.
-- `cart.json` : noms de produits utilisés dans les scénarios panier et dans la préparation du checkout.
-- `checkout.json` : jeux de données des coordonnées client, valides ou incomplets, destinés aux tests de validation.
-- `negative.json` : textes d'erreur attendus pour les scénarios négatifs d'authentification.
+**Playwright HTML** est pratique pour consulter rapidement les résultats d'une exécution.
 
-### Fichiers de configuration
-- `package.json` : manifeste npm ; décrit les dépendances et scripts exécutables avec `npm run ...`. Lu par npm lors de l'installation et de l'exécution des scripts.
-- `package-lock.json` : verrouille l'arbre exact des dépendances résolues ; utilisé notamment par `npm ci` pour reproduire l'installation. Ne pas le modifier manuellement.
-- `tsconfig.json` : options du compilateur TypeScript et périmètre des fichiers contrôlés. Il est lu par `tsc` et les outils TypeScript de l'éditeur. La configuration demandée (`target: ES2022`, `module: Node16`, `moduleResolution: Node16`, etc.) est conservée.
-- `.env.example` : modèle à copier en `.env`. Le fichier `.env` local n'est pas versionné grâce à `.gitignore`.
-- `.gitignore` : liste les dossiers et fichiers que Git ne doit pas suivre.
+**Allure** apporte une présentation plus détaillée et structurée, particulièrement utile pour analyser les résultats, les erreurs, les pièces jointes et l'évolution des exécutions.
 
-### Lire les commentaires du code
-Chaque fichier source commence par une fiche indiquant sa nature, son rôle, son déclenchement et son résultat. Les méthodes importantes disposent d'un commentaire local expliquant leur intention ; les détails évidents ne sont pas commentés afin de garder le code lisible.
+Les deux rapports sont complémentaires.
+
+## Remise en état après la démonstration
+
+Les modifications destinées à simuler les statuts ne doivent pas rester dans la version finale des tests.
