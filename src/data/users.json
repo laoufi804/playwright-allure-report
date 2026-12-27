@@ -1,0 +1,24 @@
+{
+  "standard": {
+    "username": "standard_user",
+    "password": "secret_sauce",
+    "description": "Compte utilisateur standard"
+  },
+  "locked": {
+    "username": "locked_out_user",
+    "password": "secret_sauce",
+    "description": "Compte bloqué"
+  },
+  "invalid": {
+    "username": "user_not_found",
+    "password": "secret_sauce"
+  },
+  "wrongPassword": {
+    "username": "standard_user",
+    "password": "wrong_password"
+  },
+  "empty": {
+    "username": "",
+    "password": ""
+  }
+}

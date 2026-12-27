@@ -1,0 +1,29 @@
+{
+  "name": "playwright-qa-automation",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Professional QA automation portfolio project for SauceDemo",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:ui": "playwright test --ui",
+    "test:chromium": "playwright test --project=chromium",
+    "test:firefox": "playwright test --project=firefox",
+    "test:webkit": "playwright test --project=webkit",
+    "test:smoke": "playwright test --grep @smoke",
+    "report:html": "playwright show-report",
+    "report:allure": "allure generate allure-results --clean -o allure-report",
+    "report:allure:open": "allure open allure-report",
+    "install:browsers": "playwright install --with-deps",
+    "typecheck": "tsc --noEmit",
+    "ci": "playwright test; npm run report:allure"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "22.15.30",
+    "allure-commandline": "2.34.1",
+    "allure-playwright": "3.3.2",
+    "dotenv": "16.6.1",
+    "typescript": "5.8.3"
+  }
+}

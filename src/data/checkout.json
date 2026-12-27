@@ -1,0 +1,22 @@
+{
+  "validCustomer": {
+    "firstName": "Ada",
+    "lastName": "Lovelace",
+    "postalCode": "75001"
+  },
+  "missingFirstName": {
+    "firstName": "",
+    "lastName": "Lovelace",
+    "postalCode": "75001"
+  },
+  "missingLastName": {
+    "firstName": "Ada",
+    "lastName": "",
+    "postalCode": "75001"
+  },
+  "missingPostalCode": {
+    "firstName": "Ada",
+    "lastName": "Lovelace",
+    "postalCode": ""
+  }
+}

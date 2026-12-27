@@ -1,0 +1,14 @@
+# FICHIER : Règles Git ignore.
+# ROLE : Évite de suivre dépendances, secrets locaux et résultats générés.
+# EXECUTION : Appliqué automatiquement par Git.
+# SORTIE : Exclut les chemins listés des changements suivis.
+node_modules/
+.env
+/playwright-report/
+/allure-results/
+/allure-report/
+/test-results/
+/reports/*
+!/reports/.gitkeep
+/dist/
+.DS_Store

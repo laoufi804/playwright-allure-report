@@ -1,0 +1,4 @@
+{
+  "invalidLoginError": "Username and password do not match any user in this service",
+  "lockedUserError": "Sorry, this user has been locked out."
+}

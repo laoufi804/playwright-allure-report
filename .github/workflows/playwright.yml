@@ -1,0 +1,60 @@
+name: Playwright QA
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm install
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
+      - name: Run tests
+        run: npx playwright test
+        env:
+          CI: true
+      - name: Build custom dashboard
+        if: always()
+        run: |
+          if [ -f reports/dashboard-data.json ]; then npm run report:dashboard; fi
+      - name: Generate Allure HTML
+        if: always()
+        run: |
+          if [ -d allure-results ] && [ "$(ls -A allure-results)" ]; then npx allure generate allure-results --clean -o allure-report; fi
+      - name: Upload Playwright and dashboard reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-reports-${{ github.run_number }}
+          path: |
+            playwright-report/
+            reports/
+            test-results/
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Upload Allure report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report-${{ github.run_number }}
+          path: |
+            allure-results/
+            allure-report/
+          retention-days: 14
+          if-no-files-found: warn
